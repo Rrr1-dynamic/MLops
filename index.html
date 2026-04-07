@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>MindScope — Mental Health Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="overlay" id="overlay">
+  <div class="spinner"></div>
+  <div class="ov-title">Running ML Pipeline…</div>
+  <div class="ov-steps" id="ovSteps">
+    <span id="os1">⟳ Preprocessing data…</span>
+    <span id="os2">⟳ Feature extraction…</span>
+    <span id="os3">⟳ Training models…</span>
+    <span id="os4">⟳ Evaluating performance…</span>
+    <span id="os5">⟳ Predicting risk level…</span>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <div id="t-ico" style="font-size:1.2rem">✅</div>
+  <div><div class="t-title" id="t-title">Done</div><div class="t-msg" id="t-msg"></div></div>
+</div>
+
+<div class="sb-backdrop" id="backdrop" onclick="closeSidebar()"></div>
+
+<div class="bottom-nav" id="bnav">
+  <div class="bn-item active" id="bn-dashboard" onclick="goPage('dashboard')"><div class="bn-ico">📊</div>Home</div>
+  <div class="bn-item" id="bn-assess" onclick="goPage('assess')"><div class="bn-ico">🔍</div>Assess</div>
+  <div class="bn-item" id="bn-eda" onclick="goPage('eda')"><div class="bn-ico">📈</div>EDA</div>
+  <div class="bn-item" id="bn-models" onclick="goPage('models')"><div class="bn-ico">🤖</div>Models</div>
+  <div class="bn-item" id="bn-recs" onclick="goPage('recs')"><div class="bn-ico">💡</div>Tips</div>
+</div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">🧠</div>
+    <div class="logo-text">Mind<span>Scope</span></div>
+  </div>
+  <div class="nav-section">Main</div>
+  <div class="nav-item active" onclick="goPage('dashboard')"><div class="nav-icon">📊</div>Dashboard</div>
+  <div class="nav-item" onclick="goPage('assess')"><div class="nav-icon">🔍</div>Assessment<div class="nav-badge" id="newBadge">New</div></div>
+  <div class="nav-section">Analysis</div>
+  <div class="nav-item" onclick="goPage('eda')"><div class="nav-icon">📈</div>EDA & Insights</div>
+  <div class="nav-item" onclick="goPage('models')"><div class="nav-icon">🤖</div>ML Models</div>
+  <div class="nav-item" onclick="goPage('recs')"><div class="nav-icon">💡</div>Recommendations</div>
+  <div class="nav-section">System</div>
+  <div class="nav-item" onclick="goPage('pipeline')"><div class="nav-icon">⚙️</div>Pipeline</div>
+  <div class="sidebar-bottom">
+    <div class="user-chip">
+      <div class="avatar">RP</div>
+      <div><div class="u-name">Rahul Paswan</div><div class="u-role">Researcher</div></div>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+
+  <div class="topbar">
+    <div class="hamburger" id="ham" onclick="openSidebar()" style="display:none">
+      <span></span><span></span><span></span>
+    </div>
+    <div style="flex:1">
+      <div class="tb-title" id="tbTitle">Dashboard</div>
+      <div class="tb-sub" id="tbSub">Overview of mental health analysis platform</div>
+    </div>
+    <div class="tb-actions">
+      <div class="status-dot-wrap"><div class="sdot"></div>Model Active</div>
+      <button class="tb-btn" id="themeToggle" onclick="toggleTheme()" style="padding: 6px 10px; font-size: 1rem;" title="Toggle Dark/Light Mode">🌙</button>
+      <button class="tb-btn hide-m" onclick="toast('📥','Export Started','Generating report…')">📥 Export</button>
+      <button class="tb-btn primary" onclick="goPage('assess')">+ New Assessment</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <div class="page active" id="pg-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-icon">🔬</div><div class="kpi-lbl">Total Analyses</div><div class="kpi-val">1,284</div><div class="kpi-delta delta-up">↑ 12% this month</div></div>
+        <div class="kpi"><div class="kpi-icon">✅</div><div class="kpi-lbl">Best Accuracy</div><div class="kpi-val">94.2%</div><div class="kpi-delta delta-up">↑ 2.1% vs prev</div></div>
+        <div class="kpi"><div class="kpi-icon">⚠️</div><div class="kpi-lbl">High Risk Cases</div><div class="kpi-val">187</div><div class="kpi-delta delta-dn">↑ 8 this week</div></div>
+        <div class="kpi"><div class="kpi-icon">🤖</div><div class="kpi-lbl">Active Models</div><div class="kpi-val">4</div><div class="kpi-delta delta-neu">RF · SVM · LR · DT</div></div>
+      </div>
+      <div class="dash-grid">
+        <div class="dash-col">
+          <div class="panel">
+            <div class="panel-hdr"><div><div class="panel-title">Risk Level Trend — Last 6 Months</div><div class="panel-sub">Monthly prediction distribution</div></div><div class="tag tag-primary">Live</div></div>
+            <div style="height:210px"><canvas id="trendChart"></canvas></div>
+          </div>
+          <div class="panel">
+            <div class="panel-hdr"><div class="panel-title">Recent Assessments</div><div class="tag tag-green">Latest 6</div></div>
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead><tr><th>ID</th><th>Age Group</th><th>Profile</th><th>Risk</th><th>Score</th><th>Model</th></tr></thead>
+                <tbody id="recentTbl"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="dash-col">
+          <div class="panel">
+            <div class="panel-hdr"><div class="panel-title">Risk Distribution</div></div>
+            <div style="display:flex;align-items:center;gap:18px">
+              <div style="width:120px;height:120px;flex-shrink:0"><canvas id="donut"></canvas></div>
+              <div style="display:flex;flex-direction:column;gap:9px;flex:1">
+                <div style="display:flex;align-items:center;gap:8px;font-size:.8rem"><div style="width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0"></div><div style="color:var(--text2);flex:1">Low Risk</div><strong style="color:var(--green)">48%</strong></div>
+                <div style="display:flex;align-items:center;gap:8px;font-size:.8rem"><div style="width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0"></div><div style="color:var(--text2);flex:1">Moderate</div><strong style="color:var(--amber)">34%</strong></div>
+                <div style="display:flex;align-items:center;gap:8px;font-size:.8rem"><div style="width:8px;height:8px;border-radius:50%;background:#E53E3E;flex-shrink:0"></div><div style="color:var(--text2);flex:1">High Risk</div><strong style="color:#E53E3E">18%</strong></div>
+              </div>
+            </div>
+          </div>
+          <div class="panel"><div class="panel-title" style="margin-bottom:14px">Model Accuracy</div><div id="miniModels" style="display:flex;flex-direction:column;gap:11px"></div></div>
+          <div class="panel" style="background:var(--primary-light);border-color:var(--primary-mid)">
+            <div class="panel-title" style="margin-bottom:12px">System Status</div>
+            <div style="display:flex;flex-direction:column;gap:9px;font-size:.8rem">
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--text2)">Pipeline</span><span style="color:var(--green);font-weight:700">● Running</span></div>
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--text2)">Best Model</span><span style="color:var(--primary);font-weight:700">Random Forest</span></div>
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--text2)">Dataset Size</span><span style="font-weight:600">4,200 records</span></div>
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--text2)">Last Trained</span><span style="font-weight:600">2 days ago</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="pg-assess">
+
+      <div id="step-age">
+        <div style="text-align:center;margin-bottom:22px">
+          <div style="font-family:'Lora',serif;font-size:1.4rem;font-weight:600;margin-bottom:6px">Who is this assessment for?</div>
+          <div style="font-size:.85rem;color:var(--text2)">Questions will be tailored to the selected age group</div>
+        </div>
+        <div class="age-selector" style="max-width:540px;margin:0 auto">
+          <div class="age-card" onclick="selectAge('child',this)">
+            <div class="age-card-icon">🧒</div>
+            <div class="age-card-label">Child</div>
+            <div class="age-card-range">Age 8–12</div>
+          </div>
+          <div class="age-card" onclick="selectAge('teen',this)">
+            <div class="age-card-icon">🧑‍🎓</div>
+            <div class="age-card-label">Teenager</div>
+            <div class="age-card-range">Age 13–17</div>
+          </div>
+          <div class="age-card" onclick="selectAge('adult',this)">
+            <div class="age-card-icon">💼</div>
+            <div class="age-card-label">Adult</div>
+            <div class="age-card-range">Age 18–45</div>
+          </div>
+          <div class="age-card" onclick="selectAge('senior',this)">
+            <div class="age-card-icon">🧓</div>
+            <div class="age-card-label">Senior</div>
+            <div class="age-card-range">Age 46+</div>
+          </div>
+        </div>
+        <div style="text-align:center;margin-top:22px">
+          <button class="run-btn" style="max-width:260px" id="nextBtn" onclick="showForm()" disabled>Continue →</button>
+        </div>
+      </div>
+
+      <div id="step-form" style="display:none">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;cursor:pointer" onclick="backToAge()">
+          <span style="font-size:1.1rem">←</span>
+          <span id="ageBreadcrumb" style="font-size:.8rem;color:var(--text2);font-weight:500"></span>
+          <span style="font-size:.8rem;color:var(--text3)">· Change age group</span>
+        </div>
+
+        <div class="assess-wrap">
+          <div class="form-card" id="questionForm"></div>
+
+          <div class="result-area">
+            <div class="empty-panel" id="emptyState">
+              <div class="empty-icon">🔬</div>
+              <div class="empty-title">Awaiting Analysis</div>
+              <div class="empty-sub">Complete the form and run the analysis to see your personalised mental health prediction.</div>
+            </div>
+            <div id="resultContent" style="display:none;flex-direction:column;gap:14px">
+              <div class="result-hero" id="resultHero">
+                <div class="gauge-ring">
+                  <svg width="140" height="140" viewBox="0 0 140 140">
+                    <circle cx="70" cy="70" r="58" fill="none" stroke="var(--bg2)" stroke-width="10"/>
+                    <circle cx="70" cy="70" r="58" fill="none" stroke="var(--primary)" stroke-width="10"
+                      stroke-dasharray="364.4" stroke-dashoffset="364.4" stroke-linecap="round" id="gaugeArc"
+                      style="transition:stroke-dashoffset 1.5s cubic-bezier(.4,0,.2,1)"/>
+                  </svg>
+                  <div class="gauge-score">
+                    <div class="gauge-num" id="gNum">0</div>
+                    <div class="gauge-sub">Risk Score</div>
+                  </div>
+                </div>
+                <div>
+                  <div class="r-level" id="rLevel">—</div>
+                  <div class="r-desc" id="rDesc">Run the analysis to see results.</div>
+                  <div class="r-meta">
+                    <div class="r-meta-item"><div class="ml">Confidence</div><div class="mv" id="rConf" style="color:var(--primary)">—</div></div>
+                    <div class="r-meta-item"><div class="ml">Model</div><div class="mv" id="rMod" style="color:var(--green)">—</div></div>
+                    <div class="r-meta-item"><div class="ml">Category</div><div class="mv" id="rCat" style="color:var(--amber)">—</div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" id="factorPanels">
+                <div class="panel">
+                  <div class="panel-hdr" style="margin-bottom:10px"><div class="panel-title" style="font-size:.85rem">Risk Drivers</div><div class="tag tag-red">Impact</div></div>
+                  <div id="driversEl"></div>
+                </div>
+                <div class="panel">
+                  <div class="panel-hdr" style="margin-bottom:10px"><div class="panel-title" style="font-size:.85rem">Protective Factors</div><div class="tag tag-green">Positive</div></div>
+                  <div id="protEl"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="pg-eda">
+      <div class="eda-grid">
+        <div class="panel"><div class="panel-hdr"><div class="panel-title">Sleep Duration vs Risk</div><div class="tag tag-primary">Correlation</div></div><div style="height:190px"><canvas id="sleepC"></canvas></div></div>
+        <div class="panel"><div class="panel-hdr"><div class="panel-title">Work Pressure Distribution</div><div class="tag tag-amber">Key Factor</div></div><div style="height:190px"><canvas id="pressC"></canvas></div></div>
+        <div class="panel"><div class="panel-hdr"><div class="panel-title">Age Group vs Risk Level</div><div class="tag tag-accent">Demographics</div></div><div style="height:190px"><canvas id="ageC"></canvas></div></div>
+        <div class="panel"><div class="panel-hdr"><div class="panel-title">Physical Activity vs Risk</div><div class="tag tag-green">Protective</div></div><div style="height:190px"><canvas id="actC"></canvas></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-hdr"><div class="panel-title">Feature Correlation Matrix</div><div class="tag tag-primary">Heatmap</div></div>
+        <div id="heatmap" style="overflow-x:auto"></div>
+      </div>
+    </div>
+
+    <div class="page" id="pg-models">
+      <div class="models-grid">
+        <div class="model-card best sel" onclick="selModel(this)">
+          <div class="best-tag">⭐ Best</div>
+          <div class="m-name">Random Forest</div>
+          <div class="m-desc">Ensemble of 100 decision trees with bagging. Robust against overfitting, provides feature importances.</div>
+          <div class="m-metrics">
+            <div class="mbox acc"><div class="mbox-lbl">Accuracy</div><div class="mbox-val">94.2%</div></div>
+            <div class="mbox prec"><div class="mbox-lbl">Precision</div><div class="mbox-val">0.93</div></div>
+            <div class="mbox rec"><div class="mbox-lbl">Recall</div><div class="mbox-val">0.92</div></div>
+            <div class="mbox f1"><div class="mbox-lbl">F1-Score</div><div class="mbox-val">0.93</div></div>
+          </div>
+          <div class="m-bar"><div class="m-bar-fill" style="background:var(--green)" data-w="94.2"></div></div>
+        </div>
+        <div class="model-card" onclick="selModel(this)">
+          <div class="m-name">Support Vector Machine</div>
+          <div class="m-desc">Kernel-based (RBF) classifier finding optimal hyperplane. Effective for high-dimensional data.</div>
+          <div class="m-metrics">
+            <div class="mbox acc"><div class="mbox-lbl">Accuracy</div><div class="mbox-val">89.5%</div></div>
+            <div class="mbox prec"><div class="mbox-lbl">Precision</div><div class="mbox-val">0.89</div></div>
+            <div class="mbox rec"><div class="mbox-lbl">Recall</div><div class="mbox-val">0.87</div></div>
+            <div class="mbox f1"><div class="mbox-lbl">F1-Score</div><div class="mbox-val">0.88</div></div>
+          </div>
+          <div class="m-bar"><div class="m-bar-fill" style="background:var(--primary)" data-w="89.5"></div></div>
+        </div>
+        <div class="model-card" onclick="selModel(this)">
+          <div class="m-name">Logistic Regression</div>
+          <div class="m-desc">Linear probabilistic classifier with L2 regularization. Highly interpretable coefficients.</div>
+          <div class="m-metrics">
+            <div class="mbox acc"><div class="mbox-lbl">Accuracy</div><div class="mbox-val">82.1%</div></div>
+            <div class="mbox prec"><div class="mbox-lbl">Precision</div><div class="mbox-val">0.82</div></div>
+            <div class="mbox rec"><div class="mbox-lbl">Recall</div><div class="mbox-val">0.80</div></div>
+            <div class="mbox f1"><div class="mbox-lbl">F1-Score</div><div class="mbox-val">0.81</div></div>
+          </div>
+          <div class="m-bar"><div class="m-bar-fill" style="background:var(--amber)" data-w="82.1"></div></div>
+        </div>
+        <div class="model-card" onclick="selModel(this)">
+          <div class="m-name">Decision Tree</div>
+          <div class="m-desc">Recursive partitioning (Gini, max_depth=10). Fully interpretable tree structure.</div>
+          <div class="m-metrics">
+            <div class="mbox acc"><div class="mbox-lbl">Accuracy</div><div class="mbox-val">78.6%</div></div>
+            <div class="mbox prec"><div class="mbox-lbl">Precision</div><div class="mbox-val">0.79</div></div>
+            <div class="mbox rec"><div class="mbox-lbl">Recall</div><div class="mbox-val">0.77</div></div>
+            <div class="mbox f1"><div class="mbox-lbl">F1-Score</div><div class="mbox-val">0.77</div></div>
+          </div>
+          <div class="m-bar"><div class="m-bar-fill" style="background:var(--accent)" data-w="78.6"></div></div>
+        </div>
+      </div>
+
+      <div class="cm-wrap">
+        <div class="panel-title" style="margin-bottom:14px">Confusion Matrix — Random Forest</div>
+        <div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap">
+          <div>
+            <div style="display:flex;gap:5px;margin-bottom:5px;padding-left:62px">
+              <div style="width:72px;text-align:center;font-size:.65rem;font-weight:700;color:var(--text3)">Low</div>
+              <div style="width:72px;text-align:center;font-size:.65rem;font-weight:700;color:var(--text3)">Moderate</div>
+              <div style="width:72px;text-align:center;font-size:.65rem;font-weight:700;color:var(--text3)">High</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px">
+              <div style="display:flex;align-items:center;gap:5px">
+                <div style="font-size:.62rem;font-weight:700;color:var(--text3);writing-mode:vertical-rl;transform:rotate(180deg);height:60px;display:flex;align-items:center;justify-content:center;width:20px">Low</div>
+                <div class="cm-grid"><div class="cm-cell cm-diag">142</div><div class="cm-cell cm-off">8</div><div class="cm-cell cm-zero">2</div></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:5px">
+                <div style="font-size:.62rem;font-weight:700;color:var(--text3);writing-mode:vertical-rl;transform:rotate(180deg);height:60px;display:flex;align-items:center;justify-content:center;width:20px">Mod</div>
+                <div class="cm-grid"><div class="cm-cell cm-off">5</div><div class="cm-cell cm-diag">138</div><div class="cm-cell cm-off">7</div></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:5px">
+                <div style="font-size:.62rem;font-weight:700;color:var(--text3);writing-mode:vertical-rl;transform:rotate(180deg);height:60px;display:flex;align-items:center;justify-content:center;width:20px">High</div>
+                <div class="cm-grid"><div class="cm-cell cm-zero">1</div><div class="cm-cell cm-off">4</div><div class="cm-cell cm-diag">144</div></div>
+              </div>
+            </div>
+          </div>
+          <div style="flex:1;min-width:200px">
+            <div style="font-family:'Lora',serif;font-size:.95rem;font-weight:600;margin-bottom:8px">Interpretation</div>
+            <div style="font-size:.8rem;color:var(--text2);line-height:1.65;margin-bottom:14px">Strong diagonal dominance indicates high classification accuracy across all risk classes. Minimal off-diagonal errors show low misclassification rates.</div>
+            <div style="display:flex;flex-direction:column;gap:7px;font-size:.78rem">
+              <div style="display:flex;align-items:center;gap:8px"><div style="width:12px;height:12px;border-radius:3px;background:var(--green-light);border:1px solid #A8DBA9;flex-shrink:0"></div><span style="color:var(--text2)"><strong style="color:var(--text)">Green</strong> = Correct predictions</span></div>
+              <div style="display:flex;align-items:center;gap:8px"><div style="width:12px;height:12px;border-radius:3px;background:var(--amber-light);border:1px solid #F5D68E;flex-shrink:0"></div><span style="color:var(--text2)"><strong style="color:var(--text)">Amber</strong> = Misclassifications</span></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px">
+              <div style="background:var(--bg);border-radius:10px;padding:12px">
+                <div style="font-size:.6rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);font-weight:700">Accuracy</div>
+                <div style="font-family:'Lora',serif;font-size:1.4rem;font-weight:600;color:var(--green)">94.2%</div>
+              </div>
+              <div style="background:var(--bg);border-radius:10px;padding:12px">
+                <div style="font-size:.6rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);font-weight:700">Macro F1</div>
+                <div style="font-family:'Lora',serif;font-size:1.4rem;font-weight:600;color:var(--primary)">0.927</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="pg-recs">
+      <div class="recs-layout">
+        <div class="recs-list" id="recsList"></div>
+        <div class="recs-side">
+          <div class="score-card">
+            <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3)">Wellness Score</div>
+            <div class="wellness-num" id="wellnessNum">62</div>
+            <div style="font-size:.75rem;color:var(--text2)">out of 100</div>
+            <div style="margin:14px 0;height:1px;background:var(--border)"></div>
+            <div style="display:flex;justify-content:space-around;font-size:.8rem">
+              <div style="text-align:center"><div style="font-family:'Lora',serif;font-size:1.05rem;font-weight:600;color:var(--amber)" id="wnRisk">Moderate</div><div style="color:var(--text2)">Risk</div></div>
+              <div style="text-align:center"><div style="font-family:'Lora',serif;font-size:1.05rem;font-weight:600;color:var(--primary)">87%</div><div style="color:var(--text2)">Confidence</div></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-title" style="margin-bottom:12px">Quick Actions</div>
+            <div style="display:flex;flex-direction:column;gap:7px;font-size:.8rem">
+              <div style="padding:9px 12px;background:#FFF0F0;border-radius:9px;border-left:3px solid #E53E3E;color:var(--text2)">🔴 Reduce work pressure</div>
+              <div style="padding:9px 12px;background:var(--amber-light);border-radius:9px;border-left:3px solid var(--amber);color:var(--text2)">🟡 Improve sleep schedule</div>
+              <div style="padding:9px 12px;background:var(--green-light);border-radius:9px;border-left:3px solid var(--green);color:var(--text2)">🟢 Increase daily activity</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="pg-pipeline">
+      <div class="pipe-flow">
+        <div class="pipe-node active"><div class="pipe-num">01</div><div><div class="pipe-title">Data Acquisition</div><div class="pipe-desc">Collects mental health data from public datasets, surveys, and institutional sources. Attributes: age, gender, sleep, pressure, activity, social interaction.</div><div class="pipe-pills"><span class="tech-pill">Pandas</span><span class="tech-pill">NumPy</span><span class="tech-pill">CSV/JSON</span></div></div><div style="flex-shrink:0"><div class="tag tag-green">✓ Done</div></div></div>
+        <div class="pipe-node active"><div class="pipe-num">02</div><div><div class="pipe-title">Data Preprocessing</div><div class="pipe-desc">Handles missing values, removes duplicates, encodes categoricals, scales features (StandardScaler), splits train/test 80/20.</div><div class="pipe-pills"><span class="tech-pill">StandardScaler</span><span class="tech-pill">LabelEncoder</span><span class="tech-pill">train_test_split</span></div></div><div style="flex-shrink:0"><div class="tag tag-green">✓ Done</div></div></div>
+        <div class="pipe-node active"><div class="pipe-num">03</div><div><div class="pipe-title">Exploratory Data Analysis</div><div class="pipe-desc">Distribution plots, correlation matrices, stress vs sleep patterns, and risk group identification using statistical visualization.</div><div class="pipe-pills"><span class="tech-pill">Matplotlib</span><span class="tech-pill">Seaborn</span><span class="tech-pill">Plotly</span></div></div><div style="flex-shrink:0"><div class="tag tag-green">✓ Done</div></div></div>
+        <div class="pipe-node active"><div class="pipe-num">04</div><div><div class="pipe-title">Model Training</div><div class="pipe-desc">4 ML algorithms trained in parallel with k=5 cross-validation: Random Forest (n=100), SVM (RBF), Logistic Regression, Decision Tree.</div><div class="pipe-pills"><span class="tech-pill">RandomForestClassifier</span><span class="tech-pill">SVC</span><span class="tech-pill">cross_val_score</span></div></div><div style="flex-shrink:0"><div class="tag tag-green">✓ Done</div></div></div>
+        <div class="pipe-node active"><div class="pipe-num">05</div><div><div class="pipe-title">Model Evaluation</div><div class="pipe-desc">Accuracy, precision, recall, F1-score, and confusion matrix evaluated. Best model (RF, 94.2%) serialized via joblib for deployment.</div><div class="pipe-pills"><span class="tech-pill">classification_report</span><span class="tech-pill">confusion_matrix</span><span class="tech-pill">joblib</span></div></div><div style="flex-shrink:0"><div class="tag tag-green">✓ Done</div></div></div>
+        <div class="pipe-node active"><div class="pipe-num">06</div><div><div class="pipe-title">Prediction & Classification</div><div class="pipe-desc">Loaded model classifies input into Low/Moderate/High risk. Confidence via predict_proba(). Factor weights from feature_importances_.</div><div class="pipe-pills"><span class="tech-pill">predict()</span><span class="tech-pill">predict_proba()</span><span class="tech-pill">feature_importances_</span></div></div><div style="flex-shrink:0"><div class="tag tag-primary">⟳ Running</div></div></div>
+        <div class="pipe-node"><div class="pipe-num">07</div><div><div class="pipe-title">Deployment & UI</div><div class="pipe-desc">Web interface with dynamic age-adaptive assessment forms, real-time prediction, EDA charts, model comparison, and personalised recommendations.</div><div class="pipe-pills"><span class="tech-pill">Flask</span><span class="tech-pill">Streamlit</span><span class="tech-pill">HTML/CSS/JS</span></div></div><div style="flex-shrink:0"><div class="tag tag-amber">Deploy</div></div></div>
+      </div>
+    </div>
+
+  </div></div><script src="script.js"></script>
+</body>
+</html>
